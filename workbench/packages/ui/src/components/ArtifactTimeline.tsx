@@ -146,7 +146,34 @@ export function ArtifactTimeline({ artifact, selectedLayerId, currentFrame, onSe
     return () => window.removeEventListener("keydown", keyboard);
   }, [artifact.editableLayers, canvas, currentFrame, fps, onDelete, onSeek, onSplit, selectedLayerId]);
 
-  if (!canvas) return null;
+  // 无 canvas 时仍渲染时间线骨架，保证底部时间线区域永远存在
+  if (!canvas) {
+    return <section className="artifact-layer-timeline panel-surface is-compact">
+      <header><div><strong>画面轨道</strong><span>0 个图层 · 0:00</span></div>
+        <div className="timeline-toolbar"><span className="timeline-time-readout">0:00</span>
+          <button aria-label="在播放头处分割选中片段" className="timeline-split-button" disabled type="button"><Scissors size={12} />分割</button>
+          <button aria-label="删除选中片段" className="timeline-delete-button" disabled type="button"><Trash2 size={12} /></button>
+          <button aria-label="缩小时间轴" type="button"><Minus size={12} /></button>
+          <button aria-label="适配整个时间轴" type="button"><ZoomIn size={12} /></button>
+          <button aria-label="放大时间轴" type="button"><Plus size={12} /></button>
+          <button className="timeline-density-toggle" type="button">展开专业轨道</button>
+        </div></header>
+      <div className="artifact-layer-timeline-body">
+        <div className="artifact-track-labels artifact-track-labels-compact"><div className="timeline-ruler-spacer" /><span>特效</span><span>字幕</span><span>视频素材</span><span>声音</span></div>
+        <div className="artifact-track-scroll">
+          <div className="artifact-track-content artifact-track-content-compact" style={{ width: 960 }}>
+            <div className="timeline-ruler"><span style={{ left: 0 }}><i />0:00</span></div>
+            <div className="timeline-playhead" style={{ left: 0 }}><i /></div>
+            <div className="artifact-track-row artifact-track-row-compact effect-lane" />
+            <div className="artifact-track-row artifact-track-row-compact caption-lane" />
+            <div className="artifact-track-row artifact-track-row-compact media-lane" />
+            <div className="artifact-track-row artifact-track-row-compact audio-lane" />
+          </div>
+        </div>
+      </div>
+      <footer className="timeline-help">拖动片段调整时间 · 两端裁切 · Ctrl+B 分割 · Delete 删除 · Alt 暂停吸附 · ←/→ 逐帧预览 · Shift 加速</footer>
+    </section>;
+  }
   const selectedLayer = visibleLayers.find((layer) => layer.id === selectedLayerId);
   const canSplitSelected = Boolean(selectedLayer && canSplitLayerAtFrame(selectedLayer, currentFrame));
   function seek(event: React.PointerEvent<HTMLElement>) {

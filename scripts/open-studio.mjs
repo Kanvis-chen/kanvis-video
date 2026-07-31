@@ -50,6 +50,29 @@ function studioMode(presenterMode) {
   return 'animation';
 }
 
+// 尝试用 ffprobe 获取视频时长（秒），失败则返回 60 秒默认值
+function probeVideoDuration(videoFile) {
+  const ffprobeCandidates = [
+    'ffprobe',
+    'F:\\aigcpanel-server-LatentSync-win-x86-v1.1.0\\binary\\ffprobe.exe',
+  ];
+  for (const candidate of ffprobeCandidates) {
+    try {
+      const result = spawnSync(candidate, [
+        '-v', 'error',
+        '-show_entries', 'format=duration',
+        '-of', 'default=noprint_wrappers=1:nokey=1',
+        videoFile,
+      ], { encoding: 'utf8', timeout: 8000, windowsHide: true });
+      if (result.status === 0) {
+        const dur = parseFloat(result.stdout.trim());
+        if (!isNaN(dur) && dur > 0) return dur;
+      }
+    } catch { /* try next */ }
+  }
+  return 60;
+}
+
 const projectDir = resolveDirectory(arg('--project') ?? process.cwd());
 const requestedVideo = arg('--video');
 const videoFile = requestedVideo
@@ -66,6 +89,14 @@ if ((!fs.existsSync(artifactFile) || forceFlat) && fs.existsSync(videoFile)) {
   const relativeVideo = relativeInside(projectDir, fs.realpathSync(videoFile));
   const now = new Date().toISOString();
   const slug = path.basename(projectDir).replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 80) || 'project';
+
+  // 探测视频时长，计算 canvas 和视频图层帧数
+  const durationSec = probeVideoDuration(videoFile);
+  const fps = 30;
+  const durationFrames = Math.max(1, Math.round(durationSec * fps));
+  const videoWidth = 1920;
+  const videoHeight = 1080;
+
   const artifact = {
     schemaVersion: '1',
     artifactId: `kanvis-video-${slug}`,
@@ -81,8 +112,31 @@ if ((!fs.existsSync(artifactFile) || forceFlat) && fs.existsSync(videoFile)) {
       render: false,
       editableParameters: []
     },
+    canvas: {
+      width: videoWidth,
+      height: videoHeight,
+      fps: fps,
+      durationFrames: durationFrames,
+    },
     outputs: [{ kind: 'video', relativePath: relativeVideo, mimeType: 'video/mp4' }],
-    editableLayers: [],
+    // 添加合成的视频图层，确保时间线始终有内容显示
+    editableLayers: [{
+      id: 'main-video',
+      kind: 'video',
+      name: '合成视频',
+      startFrame: 0,
+      durationFrames: durationFrames,
+      x: 0,
+      y: 0,
+      width: videoWidth,
+      height: videoHeight,
+      rotation: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      deleted: false,
+      allowedEdits: ['startFrame', 'durationFrames'],
+    }],
     history: [],
     redoStack: [],
     updatedAt: now

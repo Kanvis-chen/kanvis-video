@@ -232,7 +232,7 @@ export function EditorShell() {
   const selectedLayer = visibleLayers.find((layer) => layer.id === selectedLayerId);
   const videoSrc = videoOutputIndex >= 0 && !isMcpSession() ? `/api/artifact-output?index=${videoOutputIndex}` : null;
   return (
-    <main className={`artifact-workbench ${visibleLayers.length ? "has-layer-editor" : ""}`}>
+    <main className="artifact-workbench has-layer-editor">
       <aside className="artifact-browser panel-surface">
         <div className="workbench-panel-heading"><span>视频项目</span><button aria-label="刷新视频项目" onClick={() => void refresh()} type="button"><RefreshCw size={13} /></button></div>
         <div className="artifact-browser-card active"><span><FileVideo size={17} /></span><div><strong>{artifact.artifactId}</strong><small>{modeLabels[artifact.mode]}</small><em className={`artifact-status status-${artifact.status}`}>{artifact.status === "failed" ? <CircleAlert size={10} /> : <Check size={10} />}{statusLabels[artifact.status]}</em></div></div>
@@ -258,7 +258,7 @@ export function EditorShell() {
         </div>
         <div className="artifact-parameter-note"><RotateCcw size={12} />所有修改都有独立 revision，可撤销和重做。</div>
       </aside>
-      {visibleLayers.length ? <ArtifactTimeline artifact={artifact} selectedLayerId={selectedLayerId} currentFrame={currentFrame} onSelect={setSelectedLayerId} onSeek={(frame) => { setPlaying(false); setCurrentFrame(frame); }} onCommit={commitLayer} onSplit={splitLayer} onDelete={deleteLayer} /> : null}
+      <ArtifactTimeline artifact={artifact} selectedLayerId={selectedLayerId} currentFrame={currentFrame} onSelect={setSelectedLayerId} onSeek={(frame) => { setPlaying(false); setCurrentFrame(frame); }} onCommit={commitLayer} onSplit={splitLayer} onDelete={deleteLayer} />
     </main>
   );
 }

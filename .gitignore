@@ -41,3 +41,6 @@ public/private-voice-source/
 *cookies*.json
 *session*.json
 *credentials*.json
+
+# Local render output (large media, not for git)
+_hologram_render/
