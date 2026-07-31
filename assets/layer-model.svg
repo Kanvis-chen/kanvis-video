@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <defs>
+    <linearGradient id="vid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0a0a0a"/>
+      <stop offset="100%" stop-color="#333"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#412991"/>
+      <stop offset="100%" stop-color="#6B4FBF"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF6B35"/>
+      <stop offset="100%" stop-color="#FFB084"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="900" height="420" fill="#fafafa"/>
+
+  <text x="450" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0a0a0a">Kanvis Studio · 图层模型</text>
+  <text x="450" y="54" text-anchor="middle" font-size="12" fill="#666">每一层都是可独立编辑、可撤销、可追溯的项目片段</text>
+
+  <!-- Timeline track labels (left) -->
+  <text x="20" y="100" font-size="11" fill="#999">video</text>
+  <text x="20" y="150" font-size="11" fill="#999">caption</text>
+  <text x="20" y="200" font-size="11" fill="#999">motion-graphic</text>
+  <text x="20" y="250" font-size="11" fill="#999">audio</text>
+
+  <!-- Track backgrounds -->
+  <rect x="80" y="88" width="800" height="24" rx="3" fill="#f0f0f0"/>
+  <rect x="80" y="138" width="800" height="24" rx="3" fill="#f0f0f0"/>
+  <rect x="80" y="188" width="800" height="24" rx="3" fill="#f0f0f0"/>
+  <rect x="80" y="238" width="800" height="24" rx="3" fill="#f0f0f0"/>
+
+  <!-- Video layer (full duration) -->
+  <rect x="80" y="88" width="800" height="24" rx="3" fill="url(#vid)"/>
+  <text x="480" y="105" text-anchor="middle" font-size="11" font-weight="600" fill="#fff">layer-video · 数字人视频（全程）</text>
+
+  <!-- Caption layers (per sentence) -->
+  <rect x="80" y="138" width="60" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="150" y="138" width="80" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="240" y="138" width="50" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="300" y="138" width="90" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="400" y="138" width="70" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="480" y="138" width="60" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="550" y="138" width="100" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="660" y="138" width="80" height="24" rx="3" fill="url(#cap)"/>
+  <rect x="750" y="138" width="130" height="24" rx="3" fill="url(#cap)"/>
+  <text x="480" y="155" text-anchor="middle" font-size="10" fill="#fff" font-weight="600">project.captions[] · 66 条独立字幕</text>
+
+  <!-- Motion graphic cards -->
+  <rect x="90" y="188" width="40" height="24" rx="3" fill="url(#card)"/>
+  <text x="110" y="205" text-anchor="middle" font-size="9" fill="#fff">00</text>
+  <rect x="200" y="188" width="70" height="24" rx="3" fill="url(#card)"/>
+  <text x="235" y="205" text-anchor="middle" font-size="9" fill="#fff">01</text>
+  <rect x="310" y="188" width="70" height="24" rx="3" fill="url(#card)"/>
+  <text x="345" y="205" text-anchor="middle" font-size="9" fill="#fff">02</text>
+  <rect x="410" y="188" width="160" height="24" rx="3" fill="url(#card)"/>
+  <text x="490" y="205" text-anchor="middle" font-size="9" fill="#fff">03</text>
+  <rect x="620" y="188" width="100" height="24" rx="3" fill="url(#card)"/>
+  <text x="670" y="205" text-anchor="middle" font-size="9" fill="#fff">04</text>
+  <rect x="740" y="188" width="60" height="24" rx="3" fill="url(#card)"/>
+  <text x="770" y="205" text-anchor="middle" font-size="9" fill="#fff">05</text>
+  <rect x="810" y="188" width="70" height="24" rx="3" fill="url(#card)"/>
+  <text x="845" y="205" text-anchor="middle" font-size="9" fill="#fff">06</text>
+
+  <!-- Audio layer -->
+  <rect x="80" y="238" width="800" height="24" rx="3" fill="#2DD4BF" opacity="0.7"/>
+  <text x="480" y="255" text-anchor="middle" font-size="11" font-weight="600" fill="#0a0a0a">layer-audio · 配音 + BGM</text>
+
+  <!-- allowedEdits legend -->
+  <text x="80" y="310" font-size="13" font-weight="700" fill="#0a0a0a">每层声明 allowedEdits 数组</text>
+  <text x="80" y="330" font-size="11" fill="#666">→ motion-graphic: ["startFrame", "durationFrames", "x", "y", "width", "height", "opacity", "visible"]</text>
+  <text x="80" y="348" font-size="11" fill="#666">→ caption: ["startFrame", "durationFrames", "text", "y", "height", "opacity", "visible"]</text>
+  <text x="80" y="366" font-size="11" fill="#666">→ video: ["x", "y", "width", "height", "opacity", "visible"]</text>
+
+  <text x="80" y="396" font-size="11" fill="#999">未声明的属性不会被编辑器修改 · 服务端校验 · 前端只读</text>
+</svg>

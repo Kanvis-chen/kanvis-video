@@ -180,10 +180,31 @@ Before you send your final reply to the user, verify each item:
 
 This checklist overrides any earlier instruction that makes workbench opening optional or config-gated. Every open-source user of this skill must end every render with the workbench open and the URL visible.
 
+## Batch mode
+
+For multiple articles or scripts:
+
+- Create one independent state record per article inside `work/provider-jobs.json`.
+- Reuse the same `voice_id` across articles; do not reclone for each article.
+- Generate 10-15 second previews only by default.
+- Place preview videos under `output/previews/`.
+- Produce `output/preview-review.md` listing preview path, duration, `video_id`, and review notes.
+- Do not generate any full videos until the user approves specific previews.
+
+## Download verification
+
+After downloading a provider-generated video, decode-check the full MP4:
+
+- Run `ffprobe` to confirm the file has both video and audio streams.
+- Check the full duration matches the expected narration duration, not just the first few seconds.
+- Check for corruption, truncated tails, and missing audio at the end.
+- Do not mark a download complete based on file size alone.
+
 ## Failure behavior
 
 - Preserve completed outputs and resume from the failed stage.
 - Never retry a paid provider blindly; query the previous job first.
+- If a signed download URL expired, refetch job status instead of creating a new paid job.
 - Fall back to presenter picture-in-picture or content-only frames when avatar footage has small edge artifacts.
 - If HyperFrames rendering fails because of disk space, render a shorter review clip or use an ffmpeg fallback: blurred avatar-video background, presenter PIP, ASS title cards/captions, and the final voice track.
 - Stop and request correction when consent, factual integrity, or cost authorization is unclear.
@@ -199,7 +220,15 @@ This checklist overrides any earlier instruction that makes workbench opening op
 - `assets/kanvis-video.config.example.json`: portable three-mode, runtime, brand, output, and budget settings.
 - `assets/avatar-video.config.example.json`: avatar-mode configuration example.
 - `assets/scene-plan.example.json`: scene-plan contract.
+- `assets/provider-jobs.example.json`: provider job state file template with voice, avatar, cost, and decode-check fields.
 - `scripts/detect-runtime.mjs`: detect a hardware profile and choose local, cloud, or mock execution.
 - `docs/production-modes.md`: mode definitions and truthful avatar disclosure.
 - `docs/local-runtime.md`: hardware profiles and graceful degradation.
-- `references/`: configuration, editorial, provider, scene, and release rules.
+- `references/configuration.md`: configuration schema and secrets handling.
+- `references/providers.md`: provider adapter contracts, HeyGen audio-driven vs script-driven guidance, download verification, batch mode, and retry policy.
+- `references/api-facts.md`: compact factual baseline for MiniMax, HeyGen, CosyVoice, and lip-sync models including endpoints, limits, and model names.
+- `references/prompts.md`: reusable prompts for preview-only, final-after-approval, batch previews, local zero-cost, and faceless visual modes.
+- `references/editorial-rules.md`: editorial rules for source fidelity and narration rewriting.
+- `references/scene-grammar.md`: semantic visual role definitions.
+- `references/acceptance-criteria.md`: blocking and non-blocking release quality criteria.
+- `references/local-cosyvoice.md`: local CosyVoice 3.0 setup and constraints.

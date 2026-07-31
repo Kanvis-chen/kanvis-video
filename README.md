@@ -2,7 +2,23 @@
 
 [English](README.en.md) | 中文 | [官网](https://kanvis-chen.github.io/kanvis-homepage/) | [开放生态](https://kanvis-chen.github.io/kanvis-homepage/open/?tab=skill)
 
-> 文章不是拿来逐字朗读的，而是拿来重新导演的。
+[![GitHub stars](https://img.shields.io/github/stars/Kanvis-chen/kanvis-video?style=flat&logo=github)](https://github.com/Kanvis-chen/kanvis-video)
+[![MIT License](https://img.shields.io/github/license/Kanvis-chen/kanvis-video?style=flat&logo=mit)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/Kanvis-chen/kanvis-video?style=flat&logo=git)](https://github.com/Kanvis-chen/kanvis-video/commits)
+[![Issues](https://img.shields.io/github/issues/Kanvis-chen/kanvis-video?style=flat&logo=github)](https://github.com/Kanvis-chen/kanvis-video/issues)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
+[![HyperFrames](https://img.shields.io/badge/HyperFrames-render-FF6B35?style=flat)](https://github.com/hyperframes)
+[![Codex Skill](https://img.shields.io/badge/Codex-Skill-412991?style=flat&logo=openai&logoColor=white)](https://kanvis-chen.github.io/kanvis-homepage/open/?tab=skill)
+[![Local First](https://img.shields.io/badge/Local-First-2DD4BF?style=flat)](https://www.localfirstweb.dev/)
+[![Status](https://img.shields.io/badge/status-Active%20Development-brightgreen?style=flat)](https://github.com/Kanvis-chen/kanvis-video/commits)
+[![飞书社区](https://img.shields.io/badge/飞书-加入内测群-3370FF?style=flat)](https://my.feishu.cn/share/base/shrcnLa2i2JpSeCvYqpPoDDJw7e)
+
+[产品介绍](#它解决什么问题) · [核心能力](#核心能力) · [快速开始](#安装) · [MCP 集成](#mcp-集成) · [路线图](#路线图) · [Star 趋势](#star-趋势) · [参与贡献](#贡献)
+
+![Kanvis Studio 工作台](assets/workbench-preview.png)
+
+> 从一篇文章到可导演的视频工程，Agent、分镜、字幕、信息图、数字人与发布门禁在同一流水线中协作。
 
 > 文章不是拿来逐字朗读的，而是拿来重新导演的。
 
@@ -39,6 +55,28 @@ Kanvis Video 是 Kanvis System 中开源的视频制作能力层：用 Codex Ski
 | 视觉设计 | 人物全屏为主 | 比较、流程、数字、证据、引语、信息图、人物 PIP |
 | 供应商 | 固定平台 | 可替换 voice/avatar adapter，可使用本地 CosyVoice |
 | 质量控制 | 人工观看 | 分镜校验、媒体探测、授权检查、人工视觉门禁 |
+
+<details>
+<summary>架构总览（点击展开）</summary>
+
+![Kanvis Video 架构总览](assets/architecture.svg)
+
+</details>
+
+## 核心能力
+
+| 领域 | 已实现能力 |
+|---|---|
+| 内容处理 | 长文保真、口播改写、发音表、风险标记 |
+| 视觉导演 | 语义分镜、信息图、证据、流程、对比、引语、人物 PIP |
+| 生产模式 | 真人增强、无人出镜、数字分身 |
+| 供应商 | HeyGen / ElevenLabs / MiniMax / 本地 CosyVoice，可替换适配器 |
+| 质量控制 | 分镜校验、媒体探测、授权检查、人工视觉门禁 |
+| 付费策略 | `off` / `confirm` / `auto` 三种策略 + 成本上限 + 任务缓存 |
+| 工作台 | 可视化画布、多轨时间轴、属性面板、实时预览、本地渲染 |
+| 导出 | MP4 + 项目协议（FCPXML 导出在路线图） |
+| Agent | Codex Skill 调用、Kanvis Studio 本地工作台 |
+| 安全 | 密钥仅环境变量、授权素材、医疗法律金融内容事实核验 |
 
 ## 与数字人口播 Skill 的区别
 
@@ -120,8 +158,6 @@ flowchart LR
 
 仓库同时开放 [Kanvis Studio](workbench/README.md) 的基础版，方便用户检查和微调 Agent 生成的视频项目，而不是只开放项目协议或展示截图。
 
-![Kanvis Studio：画布、属性面板与多轨时间轴](assets/workbench-preview.png)
-
 基础工作台提供：
 
 - 可选择、拖动和缩放图层的可视化画布；
@@ -131,6 +167,13 @@ flowchart LR
 - 撤销与重做；
 - 本地项目存储、预览服务和渲染任务；
 - HyperFrames、Codex 和 MCP 接入。
+
+<details>
+<summary>图层模型示意（点击展开）</summary>
+
+![Kanvis Studio 图层模型](assets/layer-model.svg)
+
+</details>
 
 源码位于 [`workbench/`](workbench/)，使用 MIT 许可证。它的定位是“基础检查与微调台”，不是完整商业生产后台；客户项目管理、批量队列、账号与供应商运营、私有模板库、团队 SOP、商业导出适配和客户交付系统不在本仓库范围内。参见 [Jianying / CapCut Export Strategy](docs/jianying-capcut-export.md) 了解项目导出方向。
 
@@ -204,6 +247,36 @@ node scripts/validate-scene-plan.mjs \
 node scripts/preflight.mjs --article article.md --config kanvis-video.config.json --paid
 ```
 
+## MCP 集成
+
+Kanvis Video 当前以 Codex Skill 形式被调用，未来会暴露 Streamable HTTP MCP 端点，让任意 MCP 客户端都能驱动同一条文章到视频的流水线。
+
+### 在 Codex 中调用文章到视频 Skill
+
+```text
+Use $kanvis-article-to-video from Kanvis Video to turn this Chinese article into a visually directed video project, then open the result in Kanvis Studio.
+```
+
+Skill 默认禁用隐式触发：文章处理不会自动进入付费数字人生成或云端渲染，必须由用户显式批准。这避免了“读一篇文章意外消耗 HeyGen/MiniMax 额度”的情况。
+
+### 在 Codex 中打开 Kanvis Studio
+
+```text
+Use $kanvis-studio to open the most recent Kanvis Video project.
+```
+
+也可以指定项目目录：
+
+```text
+Use $kanvis-studio to open the project at ./demo-project.
+```
+
+### MCP 路线图
+
+- [x] Codex Skill 调用与本地工作台自动接力
+- [ ] Streamable HTTP MCP 端点（`kanvis_article_to_video`、`kanvis_studio_open`）
+- [ ] MCP 客户端的付费策略与成本上限透传
+
 ## 项目产物
 
 一次完整任务建议保留以下中间产物：
@@ -256,7 +329,55 @@ node scripts/quality-check.mjs \
 
 参见 [SECURITY.md](SECURITY.md) 和 [references/acceptance-criteria.md](references/acceptance-criteria.md)。
 
-## 开发
+## 常见问题
+
+### Kanvis Video 是免费的吗？
+
+MIT 开源，免费使用。云端供应商（HeyGen、ElevenLabs、MiniMax 等）的费用由你直接向供应商支付，本仓库不捆绑任何平台账号或额度。
+
+### 我需要哪些前置条件？
+
+- Codex 或兼容的 Skill 运行环境；
+- Node.js 20 或更高版本；
+- `ffmpeg` 和 `ffprobe`；
+- 需要渲染时安装 HyperFrames；
+- 使用云端供应商时自备账号、密钥、额度和素材授权。
+
+### 它和直接用 HeyGen / MiniMax 有什么区别？
+
+HeyGen、MiniMax 等平台是 talking-head generator：从已有脚本生成人物口播。Kanvis Video 是一条内容视频生产流水线：从文章开始，做原文保真、口播改写、语义分镜、信息图、字幕、多语种配音、发布质检，最后才调用这些平台完成声音和数字人环节。供应商只是流水线中可替换的一环。
+
+### 我可以用自己的声音和肖像吗？
+
+可以，但只处理你拥有或已获得明确授权的素材。数字分身模式中的 `performance_lipsync` 必须说明真人表演来源，不能描述成完全由 AI 生成。新声音或新数字人会先生成 10-15 秒预览，再决定是否生成完整视频。
+
+### 项目数据保存在哪里？
+
+全部保存在本地工程目录中。密钥只能来自环境变量，不进入仓库、状态文件或日志。仓库不收集任何用户数据，也不向 Kanvis 上传项目内容。
+
+### 我可以贡献 provider adapter 吗？
+
+欢迎。阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 了解适配器契约、测试要求和提交规范。新的 provider adapter 需要覆盖预览、全量生成、任务状态查询和成本回传四个能力。
+
+更多问题见 [docs/faq.md](docs/faq.md)。
+
+## 路线图
+
+- [x] 文章初始化、配置前检、分镜验证和媒体质检
+- [x] 隐私安全的发布质检报告示例：`examples/knowledge-video/quality-report.example.json`
+- [x] 可替换 provider 契约与本地 CosyVoice 指南
+- [x] 无隐私的端到端结构示例和自动测试
+- [ ] 官方 HeyGen/MiniMax provider adapter 实现
+- [ ] 可复现的公开演示视频与基准成本报告
+- [ ] 更多平台预设、字幕样式和中文发音词典
+- [ ] 拆出 `cover-director`、`subtitle-director`、`effect-director` 的稳定示例
+- [ ] 生成稳定的剪映/CapCut 导入资产包
+
+## Star 趋势
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Kanvis-chen/kanvis-video&type=Date)](https://www.star-history.com/#Kanvis-chen/kanvis-video&Date)
+
+## 贡献
 
 ```bash
 npm test
@@ -271,17 +392,9 @@ npm run check
 后续路线图见 [docs/roadmap.md](docs/roadmap.md)。
 常见问题见 [docs/faq.md](docs/faq.md)。
 
-## 路线图
+加入飞书内测群，获取更新通知、使用经验和贡献机会：
 
-- [x] 文章初始化、配置前检、分镜验证和媒体质检
-- [x] 隐私安全的发布质检报告示例：`examples/knowledge-video/quality-report.example.json`
-- [x] 可替换 provider 契约与本地 CosyVoice 指南
-- [x] 无隐私的端到端结构示例和自动测试
-- [ ] 官方 HeyGen/MiniMax provider adapter 实现
-- [ ] 可复现的公开演示视频与基准成本报告
-- [ ] 更多平台预设、字幕样式和中文发音词典
-- [ ] 拆出 `cover-director`、`subtitle-director`、`effect-director` 的稳定示例
-- [ ] 生成稳定的剪映/CapCut 导入资产包
+[![飞书社区](https://img.shields.io/badge/飞书-加入内测群-3370FF?style=flat)](https://my.feishu.cn/share/base/shrcnLa2i2JpSeCvYqpPoDDJw7e)
 
 ## 了解更多
 

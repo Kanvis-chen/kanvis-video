@@ -1,0 +1,40 @@
+{
+  "project": "demo-project",
+  "created_at": "YYYY-MM-DD",
+  "presenter_mode": "avatar",
+  "provider": "heygen",
+  "voice": {
+    "provider": "minimax",
+    "source_file_id": "redacted",
+    "voice_id": "brand_person_yyyymmdd",
+    "tts_model": "speech-2.8-hd",
+    "full_audio": "work/voiceover-full.mp3",
+    "preview_audio": "work/preview-15s.mp3",
+    "status": "not_started"
+  },
+  "avatar": {
+    "provider": "heygen",
+    "image_asset_id": "redacted",
+    "preview_audio_asset_id": "redacted",
+    "preview_video_id": "redacted",
+    "full_audio_asset_id": "redacted",
+    "full_video_id": "redacted",
+    "preview_status": "not_started",
+    "approved_by_user": false,
+    "final_status": "not_started"
+  },
+  "outputs": {
+    "preview_video": "output/previews/preview-15s.mp4",
+    "final_video": null
+  },
+  "cost": {
+    "paid_calls": "confirm",
+    "cost_limit_per_video": 50,
+    "estimated_cost": null,
+    "actual_cost": null
+  },
+  "decode_check": {
+    "preview_passed": false,
+    "final_passed": false
+  }
+}
