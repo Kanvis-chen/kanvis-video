@@ -11,6 +11,7 @@ visualhyper.project.json
 visualhyper.project.json.*.tmp
 visualhyper.artifact.json
 packages/codex-client/generated/
+packages/codex-client/src/generated/
 packages/ui/public/runtime-config.json
 *.log
 .DS_Store
