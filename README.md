@@ -388,7 +388,6 @@ npm run check
 
 需要帮助时，请先看 [SUPPORT.md](SUPPORT.md)。版本变化见 [CHANGELOG.md](CHANGELOG.md)。
 
-发布和社区增长计划见 [LAUNCH_PLAYBOOK.md](LAUNCH_PLAYBOOK.md)。
 后续路线图见 [docs/roadmap.md](docs/roadmap.md)。
 常见问题见 [docs/faq.md](docs/faq.md)。
 

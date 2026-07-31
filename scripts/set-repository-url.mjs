@@ -15,8 +15,7 @@ const targetFiles = [
   'README.md',
   'README.en.md',
   'docs/launch-copy.md',
-  'docs/repository-setup.md',
-  'LAUNCH_PLAYBOOK.md'
+  'docs/repository-setup.md'
 ];
 
 function usage() {

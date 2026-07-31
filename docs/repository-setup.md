@@ -66,7 +66,6 @@ This updates:
 - `README.en.md`
 - `docs/launch-copy.md`
 - `docs/repository-setup.md`
-- `LAUNCH_PLAYBOOK.md`
 
 ## 4. GitHub Settings
 
@@ -124,8 +123,7 @@ Also verify:
 - repository links point to the final `kanvis-video` repository;
 - demo video or GIF is linked, or the README says it is coming soon;
 - `docs/roadmap.md` and `examples/knowledge-video/quality-report.example.json` are present;
-- `workbench/README.md` documents how to build and run the basic open-source visual editor;
-- `LAUNCH_PLAYBOOK.md` still matches the public positioning.
+- `workbench/README.md` documents how to build and run the basic open-source visual editor.
 
 Before the GitHub URL exists, use the local prepublish variant:
 
@@ -141,5 +139,4 @@ After the first push:
 2. Create the first discussion from `docs/launch-copy.md`.
 3. Upload a social preview image following `docs/social-preview-brief.md`.
 4. Pin the before/after demo once available.
-5. Follow `docs/star-growth-plan.md` for the first seven days.
-6. Use `docs/positioning-vs-talking-head-skills.md` when answering comparison questions.
+5. Use `docs/positioning-vs-talking-head-skills.md` when answering comparison questions.

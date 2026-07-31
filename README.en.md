@@ -197,7 +197,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before adding provider adapters, scene g
 
 For support boundaries, read [SUPPORT.md](SUPPORT.md). For release history, see [CHANGELOG.md](CHANGELOG.md).
 
-See [LAUNCH_PLAYBOOK.md](LAUNCH_PLAYBOOK.md) for the public-release and community-growth plan.
 See [docs/roadmap.md](docs/roadmap.md) for the project roadmap.
 See [docs/faq.md](docs/faq.md) for common questions.
 

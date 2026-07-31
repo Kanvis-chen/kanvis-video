@@ -196,7 +196,6 @@ test('repository URL helper replaces placeholders only for the expected repo', (
     for (const file of [
       'README.md',
       'README.en.md',
-      'LAUNCH_PLAYBOOK.md',
       'docs/launch-copy.md',
       'docs/repository-setup.md'
     ]) {
@@ -222,12 +221,11 @@ test('repository URL helper replaces placeholders only for the expected repo', (
     ], { cwd: temp, encoding: 'utf8' });
     assert.equal(good.status, 0, good.stderr || good.stdout);
     const report = JSON.parse(good.stdout);
-    assert.equal(report.replacements, 5);
+    assert.equal(report.replacements, 4);
 
     for (const file of [
       'README.md',
       'README.en.md',
-      'LAUNCH_PLAYBOOK.md',
       'docs/launch-copy.md',
       'docs/repository-setup.md'
     ]) {
