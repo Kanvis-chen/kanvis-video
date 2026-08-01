@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import http, { type Server } from "node:http";
 import net from "node:net";
 import path from "node:path";
@@ -36,6 +36,8 @@ function controlledFile(projectDir: string, url: string | undefined): string | n
 export class PreviewManager {
   private server: Server | null = null;
   private session: PreviewSession | null = null;
+  // HyperFrames composition 的相对路径（由 start() 在根目录无 index.html 时探测）
+  private compositionDir: string | null = null;
 
   current(): PreviewSession | null { return this.session; }
 
@@ -43,6 +45,22 @@ export class PreviewManager {
     const projectDir = path.resolve(projectDirInput);
     if (this.server && this.session?.projectDir === projectDir) return this.session;
     await this.stop();
+    // 探测 HyperFrames composition 目录：根目录没有 index.html 时，查找 hyperframes-build/{id}/index.html
+    const rootIndex = path.join(projectDir, "index.html");
+    if (!(await stat(rootIndex).catch(() => null))?.isFile()) {
+      const buildDir = path.join(projectDir, "hyperframes-build");
+      const entries = await readdir(buildDir).catch(() => [] as string[]);
+      for (const entry of entries) {
+        const candidate = path.join(buildDir, entry);
+        if ((await stat(path.join(candidate, "index.html")).catch(() => null))?.isFile()) {
+          this.compositionDir = path.relative(projectDir, candidate);
+          break;
+        }
+      }
+    } else {
+      this.compositionDir = null;
+    }
+    const compositionDir = this.compositionDir;
     const port = await reservePort();
     const server = http.createServer(async (request, response) => {
       try {
@@ -53,7 +71,42 @@ export class PreviewManager {
           if (request.method === "HEAD") response.end(); else response.end(body);
           return;
         }
-        const file = controlledFile(projectDir, request.url);
+        // 当存在 compositionDir 时，相对资源优先从 composition 目录查找
+        let requestedUrl = request.url ?? "/";
+        if (compositionDir) {
+          if (requestedUrl === "/" || requestedUrl === "/index.html") {
+            requestedUrl = `/${compositionDir}/index.html`;
+          } else {
+            // 先尝试 composition 目录，找不到再回退到项目根目录
+            const compFile = controlledFile(path.join(projectDir, compositionDir), requestedUrl);
+            const compInfo = compFile ? await stat(compFile).catch(() => null) : null;
+            if (compFile && compInfo?.isFile()) {
+              const mime = contentTypes[path.extname(compFile).toLowerCase()] ?? "application/octet-stream";
+              const range = request.headers.range;
+              if (!range && path.extname(compFile).toLowerCase() === ".html") {
+                const body = Buffer.from(injectPreviewBridge(await readFile(compFile, "utf8")), "utf8");
+                response.writeHead(200, { "content-type": mime, "content-length": body.length, "cache-control": "no-store", "x-content-type-options": "nosniff" });
+                if (request.method === "HEAD") response.end(); else response.end(body);
+                return;
+              }
+              if (range) {
+                const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+                const start = match?.[1] ? Number(match[1]) : 0;
+                const end = match?.[2] ? Number(match[2]) : compInfo.size - 1;
+                if (!match || !Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end < start || end >= compInfo.size) {
+                  response.writeHead(416, { "content-range": `bytes */${compInfo.size}` }); response.end(); return;
+                }
+                response.writeHead(206, { "content-type": mime, "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${compInfo.size}`, "content-length": end - start + 1, "cache-control": "no-store" });
+                if (request.method === "HEAD") response.end(); else createReadStream(compFile, { start, end }).pipe(response);
+                return;
+              }
+              response.writeHead(200, { "content-type": mime, "accept-ranges": "bytes", "content-length": compInfo.size, "cache-control": "no-store", "x-content-type-options": "nosniff" });
+              if (request.method === "HEAD") response.end(); else createReadStream(compFile).pipe(response);
+              return;
+            }
+          }
+        }
+        const file = controlledFile(projectDir, requestedUrl);
         const info = file ? await stat(file).catch(() => null) : null;
         if (!file || !info?.isFile()) { response.writeHead(404); response.end("Not found"); return; }
         const mime = contentTypes[path.extname(file).toLowerCase()] ?? "application/octet-stream";

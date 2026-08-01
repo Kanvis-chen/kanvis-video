@@ -36,7 +36,7 @@ Kanvis Video 是 Kanvis System 中开源的视频制作能力层：用 Codex Ski
 | **Kanvis Content OS** | Obsidian 内容管理与内容资产系统，不是本仓库 |
 | **Kanvis Video** | 本开源仓库：视频 Skill、项目协议、质检与 Studio 交接 |
 | **Kanvis Article to Video** | 当前首个 Skill，调用名 `$kanvis-article-to-video` |
-| **Kanvis Studio** | 本地视频工作台，负责画布、时间轴、检查、微调、渲染与后续工程导出 |
+| **Kanvis Studio** | 本地视频工作台，负责画布、时间轴、检查、微调、渲染与后续工程导出。独立仓库：[Kanvis-chen/kanvis-studio](https://github.com/Kanvis-chen/kanvis-studio) |
 
 > 完整介绍见 [Kanvis 官网](https://kanvis-chen.github.io/kanvis-homepage/)。
 
@@ -156,12 +156,15 @@ flowchart LR
 
 ## Kanvis Studio 本地工作台
 
-仓库同时开放 [Kanvis Studio](workbench/README.md) 的基础版，方便用户检查和微调 Agent 生成的视频项目，而不是只开放项目协议或展示截图。
+Kanvis Studio 同时作为独立开源项目维护：[**Kanvis-chen/kanvis-studio**](https://github.com/Kanvis-chen/kanvis-studio)。如果你只想使用本地视频编辑器（不需要完整的文章到视频 Skill 流水线），可以直接安装独立版；独立版还为 Obsidian 插件嵌入做了准备。
+
+本仓库内置的 workbench 是 Kanvis Studio 的基础版，方便用户检查和微调 Agent 生成的视频项目，而不是只开放项目协议或展示截图。
 
 基础工作台提供：
 
 - 可选择、拖动和缩放图层的可视化画布；
-- 支持定位、分割、删除和基础多轨编辑的时间轴；
+- **剪映对齐时间轴**：常驻多轨时间轴、拖拽、裁剪、磁吸吸附、框选多选、波纹删除、J/K/L 播放快捷键；
+- AI 辅助字幕编辑：字幕时间轴、样式预设、逐字高亮；
 - 文本、位置、尺寸、透明度、时长和特效参数调整；
 - 实时特效预览与成片播放；
 - 撤销与重做；
@@ -367,11 +370,15 @@ HeyGen、MiniMax 等平台是 talking-head generator：从已有脚本生成人�
 - [x] 隐私安全的发布质检报告示例：`examples/knowledge-video/quality-report.example.json`
 - [x] 可替换 provider 契约与本地 CosyVoice 指南
 - [x] 无隐私的端到端结构示例和自动测试
+- [x] Kanvis Studio 常驻时间轴 + 剪映对齐体验（磁吸吸附、框选多选、波纹删除、J/K/L）
+- [x] AI 辅助字幕编辑与样式预设
+- [x] Kanvis Studio 独立仓库拆分（[kanvis-studio](https://github.com/Kanvis-chen/kanvis-studio)）
 - [ ] 官方 HeyGen/MiniMax provider adapter 实现
 - [ ] 可复现的公开演示视频与基准成本报告
 - [ ] 更多平台预设、字幕样式和中文发音词典
 - [ ] 拆出 `cover-director`、`subtitle-director`、`effect-director` 的稳定示例
 - [ ] 生成稳定的剪映/CapCut 导入资产包
+- [ ] Obsidian 插件（基于 kanvis-studio 独立仓库）
 
 ## Star 趋势
 

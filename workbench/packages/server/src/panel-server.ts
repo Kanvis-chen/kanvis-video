@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { mkdir, readFile, stat } from "node:fs/promises";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { ArtifactStore } from "./artifact-store.js";
 import { ArtifactWatcher } from "./artifact-watcher.js";
+import { EXTERNAL_MCP_PATH, handleExternalMcpRequest } from "./external-mcp.js";
 import { assertPathInside, canonicalProjectDir } from "./paths.js";
 import { ProjectStore } from "./project-store.js";
 import { PreviewManager } from "./preview-manager.js";
@@ -125,7 +126,7 @@ async function serveStatic(response: ServerResponse, uiDir: string, pathname: st
     "cache-control": candidate.endsWith("index.html") ? "no-cache" : "public, max-age=31536000, immutable",
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
-    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' http://127.0.0.1:* blob:; font-src 'self' data:; frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+    "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' http://127.0.0.1:* blob:; font-src 'self' data:; frame-src http://127.0.0.1:* https://kanvis-chen.github.io; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
   });
   createReadStream(candidate).pipe(response);
 }
@@ -162,6 +163,16 @@ export async function startPanelServer(options: { projectDir: string; port?: num
   const server = http.createServer(async (request, response) => {
     try {
       const url = new URL(request.url ?? "/", "http://visualhyper.local");
+      if (url.pathname === EXTERNAL_MCP_PATH) {
+        await handleExternalMcpRequest(request, response, {
+          projectStore: store,
+          artifactStore: artifacts,
+          previewManager: previews,
+          renderJobManager: renderJobs,
+          panelUrl: baseUrl,
+        });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/healthz") {
         sendJson(response, 200, { ok: true, instanceId, projectDir, projectFile: store.projectFile });
         return;
@@ -246,6 +257,7 @@ export async function startPanelServer(options: { projectDir: string; port?: num
         requireLocalWrite(request, new URL(baseUrl).origin);
         const input = applyOperationsInputSchema.parse(await readJson(request));
         const project = await store.apply(input);
+        if (input.operations.some((operation) => operation.type !== "project.setStatus")) await artifacts.markRenderDirty();
         for (const client of eventClients) client.write(`event: project\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`);
         sendJson(response, 200, project);
         return;
@@ -264,10 +276,48 @@ export async function startPanelServer(options: { projectDir: string; port?: num
         });
         return;
       }
+      if (request.method === "POST" && url.pathname === "/api/assets/upload") {
+        requireLocalWrite(request, new URL(baseUrl).origin);
+        const name = url.searchParams.get("name") ?? "untitled";
+        const kind = url.searchParams.get("kind") ?? "image";
+        const mime = url.searchParams.get("mime") ?? "application/octet-stream";
+        if (!["image", "video", "audio"].includes(kind)) throw new DomainError("INVALID_ASSET_KIND", `Asset kind must be image, video, or audio.`);
+        if (name.includes("/") || name.includes("\\") || name.includes("..") || name.length > 200) {
+          throw new DomainError("INVALID_ASSET_NAME", "Asset name must be a simple file name.");
+        }
+        const assetId = `asset-${randomUUID()}`;
+        const safeExt = path.extname(name).toLowerCase() || (kind === "image" ? ".png" : kind === "audio" ? ".mp3" : ".mp4");
+        const safeName = `${assetId}${safeExt}`;
+        const assetsDir = assertPathInside(projectDir, path.join(projectDir, "assets"));
+        await mkdir(assetsDir, { recursive: true });
+        const targetFile = assertPathInside(assetsDir, path.join(assetsDir, safeName));
+        const writeStream = createWriteStream(targetFile);
+        let totalBytes = 0;
+        const MAX_UPLOAD = 500 * 1024 * 1024;
+        await new Promise<void>((resolve, reject) => {
+          request.on("data", (chunk: Buffer) => {
+            totalBytes += chunk.length;
+            if (totalBytes > MAX_UPLOAD) { reject(new DomainError("UPLOAD_TOO_LARGE", `Upload exceeds ${MAX_UPLOAD} bytes.`)); writeStream.destroy(); return; }
+            writeStream.write(chunk);
+          });
+          request.on("end", () => { writeStream.end(() => resolve()); });
+          request.on("error", reject);
+          writeStream.on("error", reject);
+        });
+        const info = await stat(targetFile);
+        if (!info.isFile() || info.size === 0) throw new DomainError("UPLOAD_EMPTY", "Uploaded file is empty.");
+        const project = await store.addAsset({ asset: { id: assetId, kind: kind as "image" | "video" | "audio", name, relativePath: `assets/${safeName}`, mimeType: mime } });
+        for (const client of eventClients) client.write(`event: project\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`);
+        sendJson(response, 201, { asset: { id: assetId, name, kind, relativePath: `assets/${safeName}`, mimeType: mime }, sizeBytes: info.size });
+        return;
+      }
       if (request.method === "POST" && url.pathname === "/api/render") {
         requireLocalWrite(request, new URL(baseUrl).origin);
-        const input = z.object({ quality: z.enum(["draft", "standard", "high"]).default("high") }).strict().parse(await readJson(request));
-        const job = await renderJobs.start(input.quality);
+        const input = z.object({
+          quality: z.enum(["draft", "standard", "high"]).default("standard"),
+          format: z.enum(["mp4", "webm", "gif", "prores"]).default("mp4"),
+        }).strict().parse(await readJson(request));
+        const job = await renderJobs.start(input.quality, input.format);
         sendJson(response, 202, { job });
         return;
       }
@@ -301,6 +351,19 @@ export async function startPanelServer(options: { projectDir: string; port?: num
             rotation: z.number().finite().optional(), opacity: z.number().finite().min(0).max(1).optional(),
             visible: z.boolean().optional(), locked: z.boolean().optional(),
             text: z.string().max(20_000).optional(),
+            borderRadius: z.string().max(200).nullable().optional(),
+            objectFit: z.enum(["contain", "cover", "fill", "none", "scale-down"]).nullable().optional(),
+            transitionIn: z.object({ type: z.enum(["none", "fade", "dissolve", "push", "wipe"]), durationMs: z.number().finite().min(0).max(10_000).default(400) }).strict().nullable().optional(),
+            transitionOut: z.object({ type: z.enum(["none", "fade", "dissolve", "push", "wipe"]), durationMs: z.number().finite().min(0).max(10_000).default(400) }).strict().nullable().optional(),
+            effects: z.object({
+              blur: z.number().finite().min(0).max(100).optional(),
+              brightness: z.number().finite().min(0).max(4).optional(),
+              contrast: z.number().finite().min(0).max(4).optional(),
+              saturation: z.number().finite().min(0).max(4).optional(),
+              hue: z.number().finite().min(0).max(360).optional(),
+              sepia: z.number().finite().min(0).max(1).optional(),
+              grayscale: z.number().finite().min(0).max(1).optional(),
+            }).strict().nullable().optional(),
           }).strict().refine((patch) => Object.keys(patch).length > 0, "Layer patch cannot be empty."),
         }).strict().parse(await readJson(request));
         sendJson(response, 200, { artifact: await artifacts.updateLayer(input) });
@@ -343,6 +406,7 @@ export async function startPanelServer(options: { projectDir: string; port?: num
         requireLocalWrite(request, new URL(baseUrl).origin);
         await readJson(request);
         const project = url.pathname.endsWith("undo") ? await store.undo() : await store.redo();
+        await artifacts.markRenderDirty();
         for (const client of eventClients) client.write(`event: project\ndata: ${JSON.stringify({ revision: project.revision })}\n\n`);
         sendJson(response, 200, project);
         return;
@@ -373,6 +437,12 @@ export async function startPanelServer(options: { projectDir: string; port?: num
     }
   });
 
+  // When no port is provided, bind to port 0 and let the OS pick a free port.
+  // This lets multiple Kanvis Studio panels run side-by-side (one per project)
+  // without EADDRINUSE collisions on the previously hard-coded 3000.
+  // The actual port is read back from server.address() below and persisted
+  // into runtime.json, so callers (MCP tool, UI, Codex Browser) still resolve
+  // the correct URL for each project instance.
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(options.port ?? 0, "127.0.0.1", () => {

@@ -62,13 +62,54 @@ const transformPatchSchema = z
   })
   .refine((patch) => Object.keys(patch).length > 0, "Transform patch cannot be empty.");
 
+export const captionStyleSchema = z.object({
+  preset: z.enum(["default", "plain", "stroke-white", "stroke-black", "neon", "shadow", "banner", "gradient", "minimal", "bold-yellow", "tv-style"]).optional(),
+  fontFamily: z.string().optional(),
+  fontSize: z.number().min(0.5).max(20).optional(),
+  fontWeight: z.number().min(100).max(900).optional(),
+  color: z.string().optional(),
+  strokeColor: z.string().optional(),
+  strokeWidth: z.number().min(0).max(20).optional(),
+  shadowColor: z.string().optional(),
+  shadowBlur: z.number().min(0).max(50).optional(),
+  shadowOffsetX: z.number().min(-50).max(50).optional(),
+  shadowOffsetY: z.number().min(-50).max(50).optional(),
+  backgroundType: z.enum(["none", "solid", "blur", "gradient"]).optional(),
+  backgroundColor: z.string().optional(),
+  backgroundColorEnd: z.string().optional(),
+  backgroundRadius: z.number().min(0).max(100).optional(),
+  backgroundOpacity: z.number().min(0).max(1).optional(),
+  textAlign: z.enum(["left", "center", "right"]).optional(),
+  position: z.enum(["top", "center", "bottom"]).optional(),
+  positionOffset: z.number().min(-50).max(50).optional(),
+  animationIn: z.enum(["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "typewriter"]).optional(),
+  animationOut: z.enum(["none", "fade", "slide-up", "slide-down", "slide-left", "slide-right", "zoom-in", "zoom-out", "typewriter"]).optional(),
+}).strict();
+
 export const projectOperationSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("scene.move"), sceneId: z.string().min(1), toIndex: z.number().int().min(0) }),
   z.object({ type: z.literal("scene.setDuration"), sceneId: z.string().min(1), durationMs: z.number().int().min(250).max(3_600_000) }),
   z.object({ type: z.literal("element.updateTransform"), elementId: z.string().min(1), patch: transformPatchSchema }),
   z.object({ type: z.literal("text.update"), elementId: z.string().min(1), text: z.string().max(20_000) }),
   z.object({ type: z.literal("caption.update"), captionId: z.string().min(1), text: z.string().max(20_000) }),
+  z.object({ type: z.literal("caption.updateTiming"), captionId: z.string().min(1), startMs: z.number().int().nonnegative(), endMs: z.number().int().positive() }),
+  z.object({ type: z.literal("caption.split"), captionId: z.string().min(1), rightCaptionId: z.string().min(1), splitMs: z.number().int().positive() }),
+  z.object({ type: z.literal("caption.merge"), captionId: z.string().min(1), rightCaptionId: z.string().min(1) }),
+  z.object({ type: z.literal("caption.delete"), captionId: z.string().min(1) }),
+  z.object({ type: z.literal("caption.updateStyle"), captionId: z.string().min(1), style: captionStyleSchema.nullable() }),
+  z.object({ type: z.literal("caption.restore"), captionId: z.string().min(1), caption: z.object({
+    id: z.string().min(1), sceneId: z.string().min(1), startMs: z.number().int().nonnegative(),
+    endMs: z.number().int().positive(), text: z.string(), style: captionStyleSchema.optional(),
+  }), index: z.number().int().min(0) }),
   z.object({ type: z.literal("asset.replace"), elementId: z.string().min(1), assetId: z.string().min(1) }),
+  z.object({
+    type: z.literal("audio.update"),
+    audioId: z.string().min(1),
+    volume: z.number().min(0).max(2).optional(),
+    fadeInMs: z.number().int().min(0).max(60_000).optional(),
+    fadeOutMs: z.number().int().min(0).max(60_000).optional(),
+    speed: z.number().min(0.25).max(4).optional(),
+  }).refine((patch) => patch.volume !== undefined || patch.fadeInMs !== undefined || patch.fadeOutMs !== undefined || patch.speed !== undefined, "Audio update must specify at least one property."),
   z.object({ type: z.literal("project.setStatus"), status: projectStatusSchema }),
 ]);
 
@@ -150,6 +191,7 @@ export const visualHyperProjectSchema = z.object({
     startMs: z.number().int().nonnegative(),
     endMs: z.number().int().positive(),
     text: z.string(),
+    style: captionStyleSchema.optional(),
   })),
   audio: z.array(z.object({
     id: z.string().min(1),
@@ -157,6 +199,9 @@ export const visualHyperProjectSchema = z.object({
     startMs: z.number().int().nonnegative(),
     durationMs: z.number().int().positive(),
     volume: z.number().min(0).max(2),
+    fadeInMs: z.number().int().min(0).max(60_000).optional(),
+    fadeOutMs: z.number().int().min(0).max(60_000).optional(),
+    speed: z.number().min(0.25).max(4).optional(),
   })),
   jobs: z.array(jobSchema),
   history: z.array(historyEntrySchema),

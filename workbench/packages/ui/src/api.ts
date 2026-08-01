@@ -16,6 +16,7 @@ export type ResolvedArtifactClient = {
   artifactFile: string;
   engineProjectDir: string;
   outputs: Array<VisualArtifact["outputs"][number] & { absolutePath: string }>;
+  engineHtmlPatched?: boolean;
 };
 export type PreviewSessionClient = { url: string; port: number; projectDir: string; startedAt: string };
 
@@ -118,7 +119,7 @@ export function importStyleSkill(skillDir: string, mode: CreationMode): Promise<
 
 export async function openExistingProject(projectDir: string): Promise<{ delegated: boolean; url?: string }> {
   if (mcpSession) {
-    await sendMessageToCodex(`请使用 open_visualhyper_panel 打开已有 Kanvis 工程：${projectDir}\n这是从工作台“打开工程”入口发起的操作；请不要覆盖工程内容。`);
+    await sendMessageToCodex(`请使用 open_visualhyper_web_panel 打开已有 Kanvis 工程：${projectDir}\n将返回的本地 URL 显示在 Codex 内置 Browser，并确保进入“视频工作台”视图。不要调用 open_visualhyper_panel，不要覆盖或创建占位工程。`);
     return { delegated: true };
   }
   const result = await jsonRequest<{ url: string }>("/api/projects/open", {
@@ -160,9 +161,11 @@ export function prepareWorkflow(workflowId: string, values: WorkflowInputValues)
   }).then((result) => result.prompt);
 }
 
-export function startRender(quality: "draft" | "standard" | "high" = "high"): Promise<Job> {
+export type ExportFormat = "mp4" | "webm" | "gif" | "prores";
+
+export function startRender(quality: "draft" | "standard" | "high" = "standard", format: ExportFormat = "mp4"): Promise<Job> {
   if (mcpSession) {
-    return callMcpTool("start_kanvis_render", { projectDir: mcpSession.projectDir, quality }).then((result) => {
+    return callMcpTool("start_kanvis_render", { projectDir: mcpSession.projectDir, quality, format }).then((result) => {
       const job = result.structuredContent?.job as Job | undefined;
       if (!job) throw new Error("Kanvis 没有返回渲染任务。");
       return job;
@@ -171,8 +174,17 @@ export function startRender(quality: "draft" | "standard" | "high" = "high"): Pr
   return jsonRequest<{ job: Job }>("/api/render", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ quality }),
+    body: JSON.stringify({ quality, format }),
   }).then((result) => result.job);
+}
+
+export function uploadAsset(input: { file: File; kind: "image" | "video" | "audio" }): Promise<{ asset: { id: string; name: string; kind: string; relativePath: string; mimeType: string }; sizeBytes: number }> {
+  if (mcpSession) throw new Error("Codex 内嵌模式暂不支持素材上传，请在本地工作台上传。");
+  const url = `/api/assets/upload?name=${encodeURIComponent(input.file.name)}&kind=${encodeURIComponent(input.kind)}&mime=${encodeURIComponent(input.file.type || "application/octet-stream")}`;
+  return jsonRequest<{ asset: { id: string; name: string; kind: string; relativePath: string; mimeType: string }; sizeBytes: number }>(url, {
+    method: "POST",
+    body: input.file,
+  });
 }
 
 export function cancelRender(jobId: string): Promise<boolean> {

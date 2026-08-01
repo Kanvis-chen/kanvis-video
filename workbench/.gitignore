@@ -9,10 +9,18 @@ test-results/
 .visualhyper/
 visualhyper.project.json
 visualhyper.project.json.*.tmp
-visualhyper.artifact.json
-packages/codex-client/generated/
+# 仅忽略根目录的 artifact,保留 fixtures 下的测试 fixture
+/visualhyper.artifact.json
 packages/codex-client/src/generated/
 packages/ui/public/runtime-config.json
 *.log
 .DS_Store
 Thumbs.db
+
+# 副本目录(含本机路径、商业文档、.env,禁止入库)
+visualhyper-codex-panel/
+
+# 环境变量
+.env
+.env.*
+!.env.example

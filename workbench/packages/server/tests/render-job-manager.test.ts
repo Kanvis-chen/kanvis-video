@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -11,7 +11,7 @@ import { RenderJobManager, type RenderExecutor } from "../src/render-job-manager
 const dirs: string[] = [];
 afterEach(async () => Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true }))));
 
-async function setup() {
+async function setup(input: { withAudio?: boolean } = {}) {
   const projectDir = await mkdtemp(path.join(tmpdir(), "kanvis-render-"));
   dirs.push(projectDir);
   const engineDir = path.join(projectDir, "engine");
@@ -24,6 +24,16 @@ async function setup() {
   }));
   const projectStore = await ProjectStore.open(projectDir);
   await projectStore.create();
+  if (input.withAudio) {
+    const project = await projectStore.load();
+    project.assets.push({
+      id: "asset-audio", kind: "audio", name: "audio.wav", relativePath: "audio.wav", mimeType: "audio/wav", durationMs: 15_000,
+    });
+    project.tracks.push({ id: "track-audio", kind: "audio", name: "音频", itemIds: ["audio-clip"], locked: false, muted: false });
+    project.audio.push({ id: "audio-clip", assetId: "asset-audio", startMs: 0, durationMs: 15_000, volume: 0.8 });
+    await writeFile(projectStore.projectFile, `${JSON.stringify(project, null, 2)}\n`);
+    await writeFile(path.join(projectDir, "audio.wav"), Buffer.alloc(4_096));
+  }
   return { projectDir, projectStore, artifactStore: new ArtifactStore(projectDir) };
 }
 
@@ -69,6 +79,62 @@ describe("RenderJobManager", () => {
     expect(loaded?.artifact.outputs[0]?.relativePath).toMatch(/^\.visualhyper\/renders\//);
     expect(loaded?.outputs[0]?.absolutePath).toBe(finished?.outputFile);
     expect((await setupResult.projectStore.load()).jobs.at(-1)?.progress).toBe(1);
+  });
+
+  it("uses a unique output file for every render job", async () => {
+    const setupResult = await setup();
+    const executor: RenderExecutor = {
+      inspect: async (projectDir) => ({ ok: true, projectDir, checks: [] }),
+      render: async ({ outputFile }) => { await writeFile(outputFile, Buffer.alloc(2_048)); },
+      verify: async (filePath) => ({ filePath, sizeBytes: 2_048, durationSeconds: 15, formatName: "mp4", hasAudio: false }),
+    };
+    const manager = new RenderJobManager({ ...setupResult, executor });
+    const first = await manager.start("draft");
+    await manager.wait(first.id);
+    const second = await manager.start("draft");
+    await manager.wait(second.id);
+    expect(first.outputFile).not.toBe(second.outputFile);
+    expect(path.basename(first.outputFile!)).toMatch(/^artifact-render-e0-\d{8}T\d{9}Z-[0-9a-f-]{36}\.mp4$/);
+  });
+
+  it("muxes the audible project track and accepts only a verified audio stream", async () => {
+    const setupResult = await setup({ withAudio: true });
+    let muxed = false;
+    const executor: RenderExecutor = {
+      inspect: async (projectDir) => ({ ok: true, projectDir, checks: [] }),
+      render: async ({ outputFile }) => { expect(outputFile).toMatch(/\.video-only\.mp4$/); await writeFile(outputFile, Buffer.alloc(2_048)); },
+      muxAudio: async ({ videoFile, audioFile, outputFile, startMs, durationMs, volume }) => {
+        expect((await stat(videoFile)).isFile()).toBe(true);
+        expect(audioFile).toBe(path.join(setupResult.projectDir, "audio.wav"));
+        expect({ startMs, durationMs, volume }).toEqual({ startMs: 0, durationMs: 15_000, volume: 0.8 });
+        muxed = true;
+        await writeFile(outputFile, Buffer.alloc(3_072));
+      },
+      verify: async (filePath) => ({ filePath, sizeBytes: 3_072, durationSeconds: 15, formatName: "mp4", hasAudio: true }),
+    };
+    const manager = new RenderJobManager({ ...setupResult, executor });
+    const queued = await manager.start("draft");
+    const finished = await manager.wait(queued.id);
+    expect(muxed).toBe(true);
+    expect(finished?.status).toBe("succeeded");
+    expect(await stat(queued.outputFile!.replace(/\.mp4$/i, ".video-only.mp4")).then(() => true).catch(() => false)).toBe(false);
+  });
+
+  it("fails and removes the output when an audible project renders without audio", async () => {
+    const setupResult = await setup({ withAudio: true });
+    const executor: RenderExecutor = {
+      inspect: async (projectDir) => ({ ok: true, projectDir, checks: [] }),
+      render: async ({ outputFile }) => { await writeFile(outputFile, Buffer.alloc(2_048)); },
+      muxAudio: async ({ outputFile }) => { await writeFile(outputFile, Buffer.alloc(3_072)); },
+      verify: async (filePath) => ({ filePath, sizeBytes: 3_072, durationSeconds: 15, formatName: "mp4", hasAudio: false }),
+    };
+    const manager = new RenderJobManager({ ...setupResult, executor });
+    const queued = await manager.start("draft");
+    const finished = await manager.wait(queued.id);
+    expect(finished?.status).toBe("failed");
+    expect(finished?.error?.message).toMatch(/未检测到音频轨道/);
+    expect(await stat(queued.outputFile!).then(() => true).catch(() => false)).toBe(false);
+    expect((await setupResult.artifactStore.load())?.artifact.status).toBe("failed");
   });
 
   it("marks persisted running jobs interrupted on recovery", async () => {

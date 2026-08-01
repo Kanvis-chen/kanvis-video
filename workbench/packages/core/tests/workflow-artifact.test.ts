@@ -87,6 +87,24 @@ describe("Kanvis artifact contract", () => {
     }).status).toBe("rendered");
   });
 
+  it("advances a media in-point only for a leading-edge trim", () => {
+    const videoArtifact = visualArtifactSchema.parse({
+      ...artifact,
+      canvas: { width: 1920, height: 1080, fps: 30, durationFrames: 300 },
+      editableLayers: [{
+        id: "video", kind: "video", mediaStartFrame: 20, startFrame: 30, durationFrames: 180,
+        x: 0, y: 0, width: 1920, height: 1080, rotation: 0, opacity: 1, visible: true, locked: false,
+        allowedEdits: ["startFrame", "durationFrames"],
+      }],
+    });
+    const trimmed = updateArtifactLayer({ artifact: videoArtifact, baseRevision: 0, layerId: "video", patch: { startFrame: 60, durationFrames: 150 } });
+    expect(trimmed.editableLayers[0]).toMatchObject({ startFrame: 60, durationFrames: 150, mediaStartFrame: 50 });
+    expect(undoArtifactEdit(trimmed).editableLayers[0]).toMatchObject({ startFrame: 30, durationFrames: 180, mediaStartFrame: 20 });
+
+    const moved = updateArtifactLayer({ artifact: videoArtifact, baseRevision: 0, layerId: "video", patch: { startFrame: 60, durationFrames: 180 } });
+    expect(moved.editableLayers[0]?.mediaStartFrame).toBe(20);
+  });
+
   it("rejects stale artifact revisions", () => {
     expect(shouldAcceptArtifact(artifact, { ...artifact, sourceRevision: 0, updatedAt: "2026-07-15T01:00:00.000Z" })).toBe(false);
     expect(shouldAcceptArtifact(artifact, { ...artifact, sourceRevision: 2, updatedAt: "2026-07-15T01:00:00.000Z" })).toBe(true);

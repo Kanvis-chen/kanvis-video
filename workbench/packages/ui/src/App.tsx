@@ -20,7 +20,7 @@ function Workspace() {
   return (
     <div className="app-shell">
       <TopBar />
-      <StepRail active={mode === "wizard" ? 0 : 2} />
+      {mode === "wizard" ? <StepRail /> : null}
       {mode === "wizard" ? <WizardView /> : <EditorShell />}
     </div>
   );
@@ -34,7 +34,11 @@ function WebPanelApp() {
     const source = new EventSource("/api/events");
     source.addEventListener("project", () => void load(true));
     source.onerror = () => source.close();
-    return () => source.close();
+    const timer = window.setInterval(() => void load(true), 1_500);
+    return () => {
+      source.close();
+      window.clearInterval(timer);
+    };
   }, [load]);
 
   return <Workspace />;

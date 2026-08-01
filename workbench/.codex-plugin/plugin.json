@@ -26,8 +26,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Open Kanvis Studio fullscreen inside Codex for this project.",
-      "Open the latest Kanvis Video project in Kanvis Studio.",
+      "Open the full Kanvis Video Workbench for this project in the Codex in-app browser.",
+      "Open the latest Kanvis Video editing project directly in the Video Workbench.",
       "Show the current Kanvis Studio project status."
     ],
     "brandColor": "#22D3B6"

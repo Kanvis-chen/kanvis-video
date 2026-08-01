@@ -32,9 +32,38 @@ export const parameterArtifactEditSchema = z.object({
 }).strict();
 
 export const editableLayerPropertySchema = z.enum([
-  "startFrame", "durationFrames", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "text",
+  "startFrame", "durationFrames", "mediaStartFrame", "x", "y", "width", "height", "rotation", "opacity", "visible", "locked", "text",
+  "transitionIn", "transitionOut", "effects", "borderRadius", "objectFit", "objectPosition",
 ]);
 export type EditableLayerProperty = z.infer<typeof editableLayerPropertySchema>;
+
+/**
+ * 转场类型：fade（淡入淡出）/ dissolve（溶解）/ push（推入）/ wipe（擦除）/ none（无）。
+ * 渲染端通过 HyperFrames GSAP 时间轴实现，预览端通过 CSS transition/animation 模拟。
+ */
+export const transitionTypeSchema = z.enum(["none", "fade", "dissolve", "push", "wipe"]);
+export type TransitionType = z.infer<typeof transitionTypeSchema>;
+
+export const layerTransitionSchema = z.object({
+  type: transitionTypeSchema,
+  durationMs: z.number().finite().min(0).max(10_000).default(400),
+}).strict();
+export type LayerTransition = z.infer<typeof layerTransitionSchema>;
+
+/**
+ * 视觉特效：blur（高斯模糊）/ brightness（亮度）/ contrast（对比度）/ saturation（饱和度）/ hue（色相旋转）/ sepia（褐色）/ grayscale（灰度）。
+ * 数值含义与 CSS filter 一致，渲染端通过 HyperFrames composition 注入 CSS filter，预览端直接应用 style.filter。
+ */
+export const layerEffectsSchema = z.object({
+  blur: z.number().finite().min(0).max(100).optional(),       // px
+  brightness: z.number().finite().min(0).max(4).optional(),    // 1=原色
+  contrast: z.number().finite().min(0).max(4).optional(),      // 1=原色
+  saturation: z.number().finite().min(0).max(4).optional(),    // 1=原色
+  hue: z.number().finite().min(0).max(360).optional(),         // deg
+  sepia: z.number().finite().min(0).max(1).optional(),         // 0-1
+  grayscale: z.number().finite().min(0).max(1).optional(),     // 0-1
+}).strict();
+export type LayerEffects = z.infer<typeof layerEffectsSchema>;
 
 export const editableCanvasSchema = z.object({
   width: z.number().int().positive().max(32_768),
@@ -62,7 +91,13 @@ export const editableLayerSchema = z.object({
   visible: z.boolean(),
   deleted: z.boolean().default(false),
   locked: z.boolean(),
-  allowedEdits: z.array(editableLayerPropertySchema).max(11).refine(
+  transitionIn: layerTransitionSchema.optional(),
+  transitionOut: layerTransitionSchema.optional(),
+  effects: layerEffectsSchema.optional(),
+  borderRadius: z.string().max(200).optional(),
+  objectFit: z.enum(["contain", "cover", "fill", "none", "scale-down"]).optional(),
+  objectPosition: z.string().max(200).optional(),
+  allowedEdits: z.array(editableLayerPropertySchema).max(15).refine(
     (items) => new Set(items).size === items.length,
     "allowedEdits contains duplicate properties.",
   ),
@@ -72,6 +107,7 @@ export type EditableLayer = z.infer<typeof editableLayerSchema>;
 export const editableLayerPatchSchema = z.object({
   startFrame: z.number().int().nonnegative().optional(),
   durationFrames: z.number().int().positive().optional(),
+  mediaStartFrame: z.number().int().nonnegative().optional(),
   x: z.number().finite().optional(),
   y: z.number().finite().optional(),
   width: z.number().finite().nonnegative().optional(),
@@ -81,6 +117,12 @@ export const editableLayerPatchSchema = z.object({
   visible: z.boolean().optional(),
   locked: z.boolean().optional(),
   text: z.string().max(20_000).optional(),
+  transitionIn: layerTransitionSchema.nullable().optional(),
+  transitionOut: layerTransitionSchema.nullable().optional(),
+  effects: layerEffectsSchema.nullable().optional(),
+  borderRadius: z.string().max(200).nullable().optional(),
+  objectFit: z.enum(["contain", "cover", "fill", "none", "scale-down"]).nullable().optional(),
+  objectPosition: z.string().max(200).nullable().optional(),
 }).strict().refine((patch) => Object.keys(patch).length > 0, "Layer patch cannot be empty.");
 export type EditableLayerPatch = z.infer<typeof editableLayerPatchSchema>;
 
@@ -303,20 +345,37 @@ export function updateArtifactLayer(input: {
   if (input.baseRevision !== input.artifact.editRevision) {
     throw new Error(`Artifact revision conflict: expected ${input.artifact.editRevision}, received ${input.baseRevision}.`);
   }
-  const patch = editableLayerPatchSchema.parse(input.patch);
+  const requestedPatch = editableLayerPatchSchema.parse(input.patch);
   const index = input.artifact.editableLayers.findIndex((layer) => layer.id === input.layerId);
   if (index < 0) throw new Error(`Editable layer not found: ${input.layerId}`);
   const current = input.artifact.editableLayers[index]!;
   if (current.deleted) throw new Error("Deleted layers cannot be edited.");
-  for (const property of Object.keys(patch) as EditableLayerProperty[]) {
+  for (const property of Object.keys(requestedPatch) as EditableLayerProperty[]) {
     if (!current.allowedEdits.includes(property)) throw new Error(`Layer property is not editable: ${property}`);
+  }
+  let patch = requestedPatch;
+  if (["video", "audio"].includes(current.kind)) {
+    const nextStartFrame = requestedPatch.startFrame ?? current.startFrame;
+    const nextDurationFrames = requestedPatch.durationFrames ?? current.durationFrames;
+    const currentEndFrame = current.startFrame + current.durationFrames;
+    const nextEndFrame = nextStartFrame + nextDurationFrames;
+    if (nextStartFrame !== current.startFrame && nextEndFrame === currentEndFrame) {
+      const mediaStartFrame = (current.mediaStartFrame ?? 0) + nextStartFrame - current.startFrame;
+      if (mediaStartFrame < 0) throw new Error("Leading trim exceeds the available source media.");
+      patch = { ...requestedPatch, mediaStartFrame };
+    }
   }
   const before = Object.fromEntries(Object.keys(patch).map((property) => [property, current[property as EditableLayerProperty]]));
   if (Object.keys(patch).every((property) => Object.is(current[property as EditableLayerProperty], patch[property as keyof EditableLayerPatch]))) {
     return input.artifact;
   }
+  // 处理 null 值：nullable 字段传 null 表示清除该属性（设为 undefined）
+  const mergedPatch: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(patch)) {
+    mergedPatch[key] = value === null ? undefined : value;
+  }
   const layers = [...input.artifact.editableLayers];
-  layers[index] = editableLayerSchema.parse({ ...current, ...patch });
+  layers[index] = editableLayerSchema.parse({ ...current, ...mergedPatch });
   const edit: ArtifactEdit = {
     id: input.editId ?? `edit-${input.artifact.editRevision + 1}`,
     kind: "layer",

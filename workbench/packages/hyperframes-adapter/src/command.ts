@@ -72,3 +72,7 @@ export function npxArguments(args: string[]): string[] {
 export function ffprobeExecutable(): string {
   return process.platform === "win32" ? "ffprobe.exe" : "ffprobe";
 }
+
+export function ffmpegExecutable(): string {
+  return process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+}

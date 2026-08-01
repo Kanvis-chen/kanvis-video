@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canSplitLayerAtFrame, clipPreviewFrame, timelineSeekFrame, timelineShortcutAction } from "./ArtifactTimeline";
+import { canSplitCaptionAtMs, canSplitLayerAtFrame, captionStartFrame, clipPreviewFrame, timelineSeekFrame, timelineShortcutAction } from "./ArtifactTimeline";
 
 describe("clipPreviewFrame", () => {
   it("seeks past an effect entrance animation", () => {
@@ -23,6 +23,13 @@ describe("timelineSeekFrame", () => {
   });
 });
 
+describe("captionStartFrame", () => {
+  it("keeps the timeline caption and preview playhead on the same frame", () => {
+    expect(captionStartFrame({ startMs: 4_000 }, 30)).toBe(120);
+    expect(captionStartFrame({ startMs: 4_600 }, 30)).toBe(138);
+  });
+});
+
 describe("canSplitLayerAtFrame", () => {
   const layer = { startFrame: 30, durationFrames: 90, locked: false, allowedEdits: ["startFrame", "durationFrames"] } satisfies Parameters<typeof canSplitLayerAtFrame>[0];
 
@@ -36,6 +43,16 @@ describe("canSplitLayerAtFrame", () => {
   it("rejects locked layers and layers without both timing permissions", () => {
     expect(canSplitLayerAtFrame({ ...layer, locked: true }, 60)).toBe(false);
     expect(canSplitLayerAtFrame({ ...layer, allowedEdits: ["durationFrames"] }, 60)).toBe(false);
+  });
+});
+
+describe("canSplitCaptionAtMs", () => {
+  it("only enables a split strictly inside the caption", () => {
+    const caption = { startMs: 4_000, endMs: 7_800 };
+    expect(canSplitCaptionAtMs(caption, 5_500)).toBe(true);
+    expect(canSplitCaptionAtMs(caption, 4_000)).toBe(false);
+    expect(canSplitCaptionAtMs(caption, 7_800)).toBe(false);
+    expect(canSplitCaptionAtMs(caption, 5_500.5)).toBe(false);
   });
 });
 

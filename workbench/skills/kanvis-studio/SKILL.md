@@ -1,6 +1,6 @@
 ---
 name: kanvis-studio
-description: Open or resume the project-local Kanvis Studio workspace, inspect its status, and apply structured video editing operations. Use after a Kanvis Video workflow finishes, when the user asks to open Studio directly, or when scenes, text, captions, assets, timing, transforms, and rendered outputs need visual inspection or adjustment.
+description: Open or resume the full project-local Kanvis Studio video workbench in the Codex in-app browser, inspect its status, and apply structured video editing operations. Use whenever the user asks to open the workbench, editing workbench, video workbench, editing project, or says “打开工作台”“打开剪辑工作台”“打开剪辑项目”“用剪辑工作台打开”, and when scenes, text, captions, assets, timing, transforms, or rendered outputs need visual inspection or adjustment.
 ---
 
 # Kanvis Studio
@@ -15,12 +15,11 @@ Use the Kanvis Studio interface and its internal VisualHyper MCP contracts inste
 
 ## Open inside Codex
 
-1. Resolve the user's active workspace as an absolute `projectDir`.
-2. Call `open_visualhyper_panel` with that directory and `displayMode: "fullscreen"`.
-3. The tool renders `ui://widget/visualhyper/editor.html` as a native Codex widget. Do not open a browser or navigate to a localhost URL.
-4. Report the returned project file and that Kanvis Studio is embedded in the current Codex task.
-
-Use `open_visualhyper_web_panel` only when the user explicitly requests the web fallback or the current host cannot render MCP Apps. Never silently replace the native widget with a browser window.
+1. Resolve the requested video project as an absolute `projectDir`. For an existing-project request, verify that it contains `visualhyper.project.json` or `visualhyper.artifact.json`; do not create a placeholder project in the current workspace merely to open Studio.
+2. Call `open_visualhyper_web_panel` with that directory and read the returned loopback URL.
+3. Use the Codex in-app Browser (`control-in-app-browser`) to open that URL and make the browser visible. Do not use external Chrome unless the user explicitly requests it.
+4. Confirm that the top-level “视频工作台” view is active. If the page opens on “创作中心”, switch to “视频工作台” before handing control to the user.
+5. Keep the workbench tab as a deliverable tab and report the resolved project file.
 
 ## Work with a project
 

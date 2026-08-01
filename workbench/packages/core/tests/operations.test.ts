@@ -80,4 +80,32 @@ describe("Kanvis Studio project operations", () => {
       patch: { opacity: 2 },
     })).toThrow();
   });
+
+  it("trims and splits captions through reversible project operations", () => {
+    const source = createVisualHyperProject();
+    const trimmed = applyProjectOperations(source, {
+      baseRevision: 0,
+      label: "裁剪字幕",
+      operations: [{ type: "caption.updateTiming", captionId: "caption-01", startMs: 500, endMs: 3_000 }],
+    }).project;
+    expect(trimmed.captions[0]).toMatchObject({ id: "caption-01", startMs: 500, endMs: 3_000 });
+
+    const split = applyProjectOperations(trimmed, {
+      baseRevision: 1,
+      label: "分割字幕",
+      operations: [{ type: "caption.split", captionId: "caption-01", rightCaptionId: "caption-01-b", splitMs: 1_500 }],
+    }).project;
+    expect(split.captions.slice(0, 2)).toMatchObject([
+      { id: "caption-01", startMs: 500, endMs: 1_500 },
+      { id: "caption-01-b", startMs: 1_500, endMs: 3_000 },
+    ]);
+    expect(split.captions[1]?.text).toBe(split.captions[0]?.text);
+    expect(split.tracks.find((track) => track.kind === "caption")?.itemIds.slice(0, 2)).toEqual(["caption-01", "caption-01-b"]);
+
+    const undone = undoProject(split);
+    expect(undone.captions.some((caption) => caption.id === "caption-01-b")).toBe(false);
+    expect(undone.captions[0]).toMatchObject({ startMs: 500, endMs: 3_000 });
+    const redone = redoProject(undone);
+    expect(redone.captions.slice(0, 2).map((caption) => caption.id)).toEqual(["caption-01", "caption-01-b"]);
+  });
 });

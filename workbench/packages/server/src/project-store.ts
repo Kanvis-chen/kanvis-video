@@ -15,6 +15,7 @@ import {
 } from "@visualhyper/core";
 
 import { canonicalProjectDir, projectFileFor } from "./paths.js";
+import { syncProjectCaptionProjection } from "./caption-projection.js";
 
 const writeQueues = new Map<string, Promise<unknown>>();
 
@@ -77,6 +78,7 @@ export class ProjectStore {
       const current = await this.load();
       const result = applyProjectOperations(current, input).project;
       await atomicWriteJson(this.projectFile, result);
+      await syncProjectCaptionProjection(this.projectDir, result);
       return result;
     });
   }
@@ -85,6 +87,7 @@ export class ProjectStore {
     return enqueue(this.projectFile, async () => {
       const project = undoProject(await this.load());
       await atomicWriteJson(this.projectFile, project);
+      await syncProjectCaptionProjection(this.projectDir, project);
       return project;
     });
   }
@@ -93,6 +96,7 @@ export class ProjectStore {
     return enqueue(this.projectFile, async () => {
       const project = redoProject(await this.load());
       await atomicWriteJson(this.projectFile, project);
+      await syncProjectCaptionProjection(this.projectDir, project);
       return project;
     });
   }
@@ -100,6 +104,16 @@ export class ProjectStore {
   async upsertJob(job: Job): Promise<VisualHyperProject> {
     return enqueue(this.projectFile, async () => {
       const project = upsertProjectJob(await this.load(), job);
+      await atomicWriteJson(this.projectFile, project);
+      return project;
+    });
+  }
+
+  async addAsset(input: { asset: { id: string; kind: "image" | "video" | "audio"; name: string; relativePath: string; mimeType: string; durationMs?: number } }): Promise<VisualHyperProject> {
+    return enqueue(this.projectFile, async () => {
+      const current = await this.load();
+      if (current.assets.some((item) => item.id === input.asset.id)) return current;
+      const project = { ...current, assets: [...current.assets, input.asset], updatedAt: new Date().toISOString(), revision: current.revision + 1 };
       await atomicWriteJson(this.projectFile, project);
       return project;
     });

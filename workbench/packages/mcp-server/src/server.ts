@@ -1,13 +1,5 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-import {
-  RESOURCE_MIME_TYPE,
-  registerAppResource,
-  registerAppTool,
-} from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -16,12 +8,6 @@ import { buildWorkflowPrompt, editableLayerPatchSchema, projectOperationSchema }
 import { ArtifactStore, openPanelForProject, ProjectStore, RenderJobManager, WorkflowRegistry } from "@visualhyper/server";
 
 const projectArgs = { projectDir: z.string().min(1).describe("Absolute path to the user's active project directory.") };
-export const visualHyperWidgetUri = "ui://widget/visualhyper/editor.html";
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
-const widgetFiles = [
-  path.resolve(moduleDir, "../../ui/dist/widget.html"),
-  path.resolve(moduleDir, "../packages/ui/dist/widget.html"),
-];
 
 function toolResult(message: string, structuredContent: Record<string, unknown>, meta?: Record<string, unknown>) {
   return {
@@ -29,14 +15,6 @@ function toolResult(message: string, structuredContent: Record<string, unknown>,
     structuredContent,
     ...(meta ? { _meta: meta } : {}),
   };
-}
-
-async function readWidgetHtml(): Promise<string> {
-  const widgetFile = widgetFiles.find((candidate) => existsSync(candidate));
-  if (!widgetFile) {
-    throw new Error("Kanvis Studio widget has not been built. Run pnpm build:plugin.");
-  }
-  return readFile(widgetFile, "utf8");
 }
 
 export type VisualHyperMcpServerOptions = {
@@ -74,85 +52,11 @@ export function createVisualHyperMcpServer(options: VisualHyperMcpServerOptions 
     },
   );
 
-  const resourceMeta = {
-    ui: {
-      prefersBorder: false,
-      csp: {
-        connectDomains: [] as string[],
-        resourceDomains: [] as string[],
-      },
-    },
-    "openai/widgetDescription": "Kanvis Studio project-local video workspace with scene, preview, inspector, and timeline editing.",
-    "openai/widgetPrefersBorder": false,
-    "openai/widgetCSP": {
-      connect_domains: [] as string[],
-      resource_domains: [] as string[],
-    },
-  };
-
-  registerAppResource(
-    server,
-    "Kanvis Studio",
-    visualHyperWidgetUri,
-    {
-      title: "Kanvis Studio",
-      description: "Native Kanvis Studio video editor for the active Codex project.",
-      _meta: resourceMeta,
-    },
-    async () => ({
-      contents: [{
-        uri: visualHyperWidgetUri,
-        mimeType: RESOURCE_MIME_TYPE,
-        text: await readWidgetHtml(),
-        _meta: resourceMeta,
-      }],
-    }),
-  );
-
-  registerAppTool(
-    server,
-    "open_visualhyper_panel",
-    {
-      title: "Open Kanvis Studio",
-      description: "Render the project-local Kanvis Studio editor directly inside Codex. Use fullscreen unless the user explicitly asks for an inline view.",
-      inputSchema: {
-        ...projectArgs,
-        displayMode: z.enum(["fullscreen", "inline"]).default("fullscreen"),
-      },
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      _meta: {
-        ui: { resourceUri: visualHyperWidgetUri, visibility: ["model", "app"] },
-        "ui/resourceUri": visualHyperWidgetUri,
-        "openai/outputTemplate": visualHyperWidgetUri,
-        "openai/widgetAccessible": true,
-        "openai/toolInvocation/invoking": "Opening Kanvis Studio...",
-        "openai/toolInvocation/invoked": "Kanvis Studio is ready",
-      },
-    },
-    async ({ projectDir, displayMode }) => {
-      const store = await openStore(projectDir);
-      const project = await store.create();
-      const payload = {
-        version: 1,
-        rendering: "native-widget",
-        title: project.metadata.title,
-        projectDir: store.projectDir,
-        projectFile: store.projectFile,
-        project: project as unknown as Record<string, unknown>,
-        preferredDisplayMode: displayMode,
-      };
-      return toolResult("Rendered Kanvis Studio inside Codex.", payload, {
-        "openai/outputTemplate": visualHyperWidgetUri,
-        widgetData: payload,
-      });
-    },
-  );
-
   server.registerTool(
     "open_visualhyper_web_panel",
     {
-      title: "Open Kanvis Studio Web Fallback",
-      description: "Start or reuse the loopback Kanvis Studio web panel for development or host fallback, and return its local URL.",
+      title: "Open Kanvis Video Workbench",
+      description: "Default launcher for workbench and editing-project requests. Start or reuse the loopback Kanvis Studio panel, then open its URL in the Codex in-app Browser and activate the Video Workbench view.",
       inputSchema: projectArgs,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -444,7 +348,7 @@ export function createVisualHyperMcpServer(options: VisualHyperMcpServerOptions 
       description: "Start a user-approved HyperFrames render for the current Kanvis artifact. The job verifies lint, runtime, layout, output existence, size, and ffprobe duration.",
       inputSchema: {
         ...projectArgs,
-        quality: z.enum(["draft", "standard", "high"]).default("high"),
+        quality: z.enum(["draft", "standard", "high"]).default("standard"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },

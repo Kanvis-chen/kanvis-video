@@ -23,7 +23,7 @@ describe("Style Skill HTTP API", () => {
     await mkdir(projectDir);
     await mkdir(uiDir);
     await writeFile(path.join(uiDir, "index.html"), "<!doctype html><title>test</title>");
-    const panel = await startPanelServer({ projectDir, uiDir });
+    const panel = await startPanelServer({ projectDir, uiDir, port: 0 });
     panels.push(panel);
 
     const response = await fetch(new URL("/api/style-skills?materialType=avatar", panel.runtime.url));
@@ -46,6 +46,7 @@ describe("Style Skill HTTP API", () => {
 
     const shell = await fetch(panel.runtime.url);
     expect(shell.headers.get("content-security-policy")).toContain("media-src 'self' http://127.0.0.1:* blob:");
+    expect(shell.headers.get("content-security-policy")).toContain("frame-src http://127.0.0.1:* https://kanvis-chen.github.io");
     expect(shell.headers.get("content-security-policy")).toContain("object-src 'none'");
   });
 
@@ -60,7 +61,7 @@ describe("Style Skill HTTP API", () => {
     await mkdir(uiDir);
     await writeFile(path.join(skillDir, "SKILL.md"), "---\nname: imported-avatar-style\ndescription: Imported avatar video style.\n---\n");
     await writeFile(path.join(uiDir, "index.html"), "<!doctype html><title>test</title>");
-    const panel = await startPanelServer({ projectDir, uiDir });
+    const panel = await startPanelServer({ projectDir, uiDir, port: 0 });
     panels.push(panel);
 
     const response = await fetch(new URL("/api/style-skills/import", panel.runtime.url), {

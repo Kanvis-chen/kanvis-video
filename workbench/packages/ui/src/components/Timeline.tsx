@@ -1,6 +1,6 @@
 import { Captions, ChevronDown, GripVertical, Lock, Minus, Music2, Plus, Scissors, Video } from "lucide-react";
 
-import type { DragEvent, MouseEvent } from "react";
+import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 
 import { useEditorStore } from "../store";
 
@@ -8,6 +8,9 @@ export function Timeline() {
   const { project, selectedSceneId, setSelection, playheadMs, setPlayhead, zoom, setZoom, commit } = useEditorStore();
   const width = Math.max(780, (project.settings.durationMs / 1000) * 88 * zoom);
   const pxPerMs = width / project.settings.durationMs;
+  const [editingCaptionId, setEditingCaptionId] = useState<string | null>(null);
+  const [captionDraft, setCaptionDraft] = useState("");
+  const captionInputRef = useRef<HTMLInputElement>(null);
   let sceneStart = 0;
   const scenePositions = project.scenes.map((scene) => {
     const result = { scene, start: sceneStart, width: scene.durationMs * pxPerMs };
@@ -22,6 +25,34 @@ export function Timeline() {
     event.preventDefault();
     const sceneId = event.dataTransfer.getData("application/x-visualhyper-scene");
     if (sceneId) void commit([{ type: "scene.move", sceneId, toIndex }], "重排场景");
+  };
+  const startCaptionEdit = (captionId: string, text: string) => {
+    setEditingCaptionId(captionId);
+    setCaptionDraft(text);
+    setTimeout(() => {
+      captionInputRef.current?.focus();
+      captionInputRef.current?.select();
+    }, 0);
+  };
+  const saveCaptionEdit = () => {
+    if (!editingCaptionId) return;
+    const caption = project.captions.find((item) => item.id === editingCaptionId);
+    if (caption && caption.text !== captionDraft) {
+      void commit([{ type: "caption.update", captionId: editingCaptionId, text: captionDraft }], "修改字幕");
+    }
+    setEditingCaptionId(null);
+  };
+  const cancelCaptionEdit = () => {
+    setEditingCaptionId(null);
+  };
+  const onCaptionKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      saveCaptionEdit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancelCaptionEdit();
+    }
   };
   return (
     <section className="timeline panel-surface">
@@ -68,8 +99,22 @@ export function Timeline() {
                   type="button"
                   key={caption.id}
                   onClick={() => setSelection(caption.sceneId)}
+                  onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); startCaptionEdit(caption.id, caption.text); }}
                 >
-                  <Captions size={12} /><span>{caption.text}</span>
+                  {editingCaptionId === caption.id ? (
+                    <input
+                      ref={captionInputRef}
+                      className="caption-edit-input"
+                      value={captionDraft}
+                      onChange={(event) => setCaptionDraft(event.target.value)}
+                      onKeyDown={onCaptionKeyDown}
+                      onBlur={saveCaptionEdit}
+                      onClick={(event) => event.stopPropagation()}
+                      onDoubleClick={(event) => event.stopPropagation()}
+                    />
+                  ) : (
+                    <><Captions size={12} /><span>{caption.text}</span></>
+                  )}
                 </button>
               ))}
             </div>
