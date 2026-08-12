@@ -402,9 +402,11 @@ npm run check
 
 [![飞书社区](https://img.shields.io/badge/飞书-加入内测群-3370FF?style=flat)](https://my.feishu.cn/share/base/shrcnLa2i2JpSeCvYqpPoDDJw7e)
 
-### 付费答疑社群
+### 支持作者与答疑
 
-如需了解并加入付费答疑社群，可扫码或打开 [付费答疑社群说明](https://mp.weixin.qq.com/s/TmEo0UmFubuD-7Ugiwi82Q)。
+如果 Kanvis 对你有帮助，欢迎付费支持。付费支持默认包含答疑群服务，付费后可进群交流，并获得作者答疑。
+
+可扫码或打开 [答疑群说明](https://mp.weixin.qq.com/s/TmEo0UmFubuD-7Ugiwi82Q) 了解详情。
 
 [![付费答疑社群二维码](assets/paid-qa-community-qrcode.png)](https://mp.weixin.qq.com/s/TmEo0UmFubuD-7Ugiwi82Q)
 
