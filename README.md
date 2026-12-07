@@ -404,12 +404,20 @@ npm run check
 
 ### 支持作者与答疑
 
-欢迎加入 Kanvis **¥399 永久答疑群**（一次买断，永久有效，不是年费）：作者本人微信群答疑，并附赠持续更新的《Kanvis 商业实战专栏知识库》。
+若本项目对你有帮助，可一次性买断加入永久答疑群（399 元，不是年费），并附赠知识库。
 
-短介绍见公众号「康哥笔记」：[介绍一下我的商业社群圈子](https://mp.weixin.qq.com/s/4dPWx-6p5-vXBbEScx5U3w)。付款后加微信 **CXYX011**（备注「社群」），把付款截图发给他。
+- 说明与购买：[**介绍一下我的商业社群圈子（附开源商业方法论+实战经验）**](https://mp.weixin.qq.com/s/4dPWx-6p5-vXBbEScx5U3w)
+- 付款后加微信 `CXYX011`（备注「社群」）
 
-[![扫码阅读答疑群说明](assets/paid-qa-community-qrcode.png)](https://mp.weixin.qq.com/s/4dPWx-6p5-vXBbEScx5U3w)
+<p>
+  <a href="https://mp.weixin.qq.com/s/4dPWx-6p5-vXBbEScx5U3w">
+    <img src="assets/wechat-article-qr.png" alt="微信扫码阅读《介绍一下我的商业社群圈子（附开源商业方法论+实战经验）》" width="180" />
+  </a>
+  <br />
+  <sub>微信扫码阅读全文：《介绍一下我的商业社群圈子（附开源商业方法论+实战经验）》</sub>
+</p>
 
+详情以文章为准，请勿仅凭此处摘要下单。
 ## 了解更多
 
 - [Kanvis 官网](https://kanvis-chen.github.io/kanvis-homepage/) — 系统介绍、课程与服务
